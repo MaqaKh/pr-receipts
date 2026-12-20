@@ -25,3 +25,10 @@ describe('decideTrigger', () => {
     expect(d.isFix).toBe(false);
   });
 });
+
+describe('e2e weak check', () => {
+  it('matches a label with spaces around it', () => {
+    const d = decideTrigger({ title: 'Tidy', body: '', labels: ['  Fix '] }, { label: 'fix', matchText: false });
+    expect(d.isFix).toBe(true);
+  });
+});
