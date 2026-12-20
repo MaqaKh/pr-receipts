@@ -25,3 +25,10 @@ describe('decideTrigger', () => {
     expect(d.isFix).toBe(false);
   });
 });
+
+describe('e2e proven check', () => {
+  it('treats "fixing" in the title as a fix', () => {
+    const d = decideTrigger({ title: 'Fixing the crash on empty input', body: '', labels: [] }, { label: 'fix', matchText: true });
+    expect(d.isFix).toBe(true);
+  });
+});

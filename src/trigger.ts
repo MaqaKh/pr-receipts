@@ -16,7 +16,7 @@ export interface TriggerDecision {
   reason: string;
 }
 
-const FIX_WORDS = /\b(fix|fixes|fixed)\b/i;
+const FIX_WORDS = /\b(fix|fixes|fixed|fixing)\b/i;
 
 /** Decides whether Receipts should check this pull request. */
 export function decideTrigger(pr: PullRequestInfo, opts: TriggerOptions): TriggerDecision {

@@ -30861,7 +30861,7 @@ function failsRequired(v2) {
 }
 
 // src/trigger.ts
-var FIX_WORDS = /\b(fix|fixes|fixed)\b/i;
+var FIX_WORDS = /\b(fix|fixes|fixed|fixing)\b/i;
 function decideTrigger(pr, opts) {
   const label = opts.label.trim().toLowerCase();
   if (label && pr.labels.some((l2) => l2.trim().toLowerCase() === label)) {
