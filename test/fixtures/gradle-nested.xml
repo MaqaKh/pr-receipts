@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="com.example.CartTest" tests="2">
+    <testcase name="emptyCartTotalIsZero()" classname="com.example.CartTest" time="0.001"/>
+    <testcase name="removesLastItem()" classname="com.example.CartTest" time="0.002"><error message="boom">stack</error></testcase>
+  </testsuite>
+</testsuites>

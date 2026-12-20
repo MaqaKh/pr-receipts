@@ -1,0 +1,38 @@
+{
+  "name": "pr-receipts",
+  "version": "0.1.0",
+  "description": "A GitHub Action that makes fix PRs prove their new test fails before the fix and passes after it.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "smoke": "node scripts/smoke-action.mjs",
+    "demo": "node scripts/demo.mjs",
+    "all": "npm run typecheck && npm test && npm run build && npm run smoke"
+  },
+  "keywords": [
+    "github-action",
+    "testing",
+    "pull-request",
+    "fail-to-pass",
+    "ai-agents"
+  ],
+  "dependencies": {
+    "@actions/core": "^3.0.1",
+    "@actions/github": "^9.1.1",
+    "fast-xml-parser": "^5.12.1",
+    "minimatch": "^11.0.19"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

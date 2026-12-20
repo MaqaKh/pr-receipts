@@ -1,0 +1,27 @@
+# Receipts checks its own fix PRs.
+name: Receipts
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, labeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  receipt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: ./
+        with:
+          preset: custom
+          test-command: npx vitest run {tests} --reporter=junit --outputFile={report}

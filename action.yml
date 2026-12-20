@@ -1,0 +1,68 @@
+name: 'Receipts: no proof, no merge'
+description: 'Makes fix PRs prove their new test fails on the base branch and passes on the PR branch.'
+author: 'Receipts contributors'
+branding:
+  icon: 'check-square'
+  color: 'green'
+
+inputs:
+  preset:
+    description: 'How to run tests: maven, gradle, pytest or custom.'
+    required: true
+  test-command:
+    description: >
+      Command for the custom preset, or an override for the others. {tests} becomes the PR's test
+      files (custom, pytest) or test classes (maven, gradle). {report} becomes a JUnit XML path the
+      command may write to.
+    required: false
+    default: ''
+  report-paths:
+    description: 'Extra glob patterns for JUnit XML reports, relative to working-directory (one per line or comma separated).'
+    required: false
+    default: ''
+  test-globs:
+    description: 'Glob patterns that mark a changed file as a test file (one per line or comma separated). Leave empty for the defaults.'
+    required: false
+    default: ''
+  mode:
+    description: 'advisory (never fails the job) or required (fails unless the receipt is Proven).'
+    required: false
+    default: 'advisory'
+  label:
+    description: 'PR label that marks a fix PR. Set to an empty string to rely on the title and description only.'
+    required: false
+    default: 'fix'
+  match-text:
+    description: 'Also treat a PR as a fix when its title or description says fix, fixes or fixed.'
+    required: false
+    default: 'true'
+  comment:
+    description: 'Post the receipt as a sticky PR comment.'
+    required: false
+    default: 'true'
+  working-directory:
+    description: 'Directory to run the tests in, relative to the repository root.'
+    required: false
+    default: '.'
+  timeout-minutes:
+    description: 'Time limit for each of the two test runs.'
+    required: false
+    default: '20'
+  github-token:
+    description: 'Token used to list PR files and post the comment.'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  verdict:
+    description: 'proven, weak, broken, no-test, error, or skipped when the PR is not a fix PR.'
+  proven-count:
+    description: 'Number of tests that fail on the base branch and pass on the PR.'
+  weak-count:
+    description: 'Number of tests that pass on both.'
+  broken-count:
+    description: 'Number of tests that fail on the PR.'
+
+runs:
+  using: 'node24'
+  main: 'dist/index.js'

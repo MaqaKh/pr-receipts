@@ -1,0 +1,27 @@
+# Any test runner that writes JUnit XML. This one uses Vitest.
+name: Receipts
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, labeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  receipt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - uses: MaqaKh/pr-receipts@v0.1.0
+        with:
+          preset: custom
+          # {tests} = the PR's test files, {report} = where to write JUnit XML
+          test-command: npx vitest run {tests} --reporter=junit --outputFile={report}

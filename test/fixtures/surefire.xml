@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.refund.RefundServiceTest" tests="3" failures="1" errors="0" skipped="1" time="0.12">
+  <properties><property name="java.version" value="21"/></properties>
+  <testcase name="refundsFullAmount" classname="com.example.refund.RefundServiceTest" time="0.01"/>
+  <testcase name="refundsNullOrderWithoutCrash" classname="com.example.refund.RefundServiceTest" time="0.02">
+    <failure message="java.lang.NullPointerException: order is null" type="java.lang.NullPointerException">at com.example.refund.RefundService.refund(RefundService.java:14)</failure>
+  </testcase>
+  <testcase name="ignoredOne" classname="com.example.refund.RefundServiceTest" time="0">
+    <skipped/>
+  </testcase>
+</testsuite>
