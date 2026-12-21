@@ -35,6 +35,34 @@ export function displayName(r: TestCaseResult): string {
   return `${cls}.${r.name}`;
 }
 
+/**
+ * Splits a parametrized test name into the function and the case.
+ * pytest "test_x[a-b]", JUnit 4 "test[0]", JUnit 5 on Surefire or Gradle "add(int, int)[1]".
+ * JUnit 5 display names such as "[1] 2, 3" carry no function name, so fn is "".
+ * Returns undefined for a plain name.
+ */
+export function splitCase(name: string): { fn: string; param: string } | undefined {
+  if (/^\[\d+\]/.test(name)) return { fn: '', param: name };
+  const m = /^([^[(]+?(?:\([^)]*\))?)\s*(\[.*\]|\[\d+\]\s.*)$/s.exec(name);
+  if (!m || !m[1] || !m[2]) return undefined;
+  return { fn: m[1], param: m[2] };
+}
+
+/** Key and label of the test function a parametrized case belongs to. */
+export function groupOf(r: TestCaseResult): { key: string; display: string } | undefined {
+  const split = splitCase(r.name);
+  if (!split) return undefined;
+  if (!split.fn) {
+    // No function name in the case: group by class.
+    const cls = displayName({ ...r, name: '' }).replace(/(\.| › )$/, '');
+    return { key: `${r.classname ?? ''}.[*]`, display: `${cls || 'tests'} [parametrized]` };
+  }
+  return {
+    key: r.classname ? `${r.classname}.${split.fn}` : split.fn,
+    display: displayName({ ...r, name: split.fn }),
+  };
+}
+
 export interface CompareInput {
   base: SideRun;
   head: SideRun;
@@ -75,6 +103,7 @@ export function compare(input: CompareInput): CompareOutput {
       head: h,
       verdict: testVerdict(b, h),
       existedBefore: input.existedBefore ? input.existedBefore(r) : false,
+      group: groupOf(r),
     });
   }
   tests.sort(

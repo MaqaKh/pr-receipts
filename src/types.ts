@@ -40,6 +40,11 @@ export interface TestReceipt {
   verdict: TestVerdict;
   /** True when the test name already appears in the base version of its file. */
   existedBefore: boolean;
+  /**
+   * The test function this case belongs to, when the name carries a parameter
+   * ("test_x[a]", "add(int)[1]"). Cases with the same key share one row in the receipt.
+   */
+  group?: { key: string; display: string };
 }
 
 export interface RunSummary {

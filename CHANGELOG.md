@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Parametrized tests get one row per test function instead of one row per case, with counts when the cases differ (for example `2 fail, 1 pass`). Broken cases are still listed by name under their test. Handles pytest (`test_x[param]`), JUnit 4 (`test[0]`) and JUnit 5 on Maven or Gradle (`add(int, int)[1]`, `[1] 2, 3`). The `*-count` outputs still count cases.
+
 ## v0.1.0
 
 First release. Receipts makes a "fixed it" pull request prove itself: the new or changed tests have to fail on the base branch and pass on the PR.
