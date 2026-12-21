@@ -30616,6 +30616,24 @@ function displayName(r2) {
   const cls = parts[parts.length - 1] ?? r2.classname;
   return `${cls}.${r2.name}`;
 }
+function splitCase(name) {
+  if (/^\[\d+\]/.test(name)) return { fn: "", param: name };
+  const m2 = /^([^[(]+?(?:\([^)]*\))?)\s*(\[.*\]|\[\d+\]\s.*)$/s.exec(name);
+  if (!m2 || !m2[1] || !m2[2]) return void 0;
+  return { fn: m2[1], param: m2[2] };
+}
+function groupOf(r2) {
+  const split = splitCase(r2.name);
+  if (!split) return void 0;
+  if (!split.fn) {
+    const cls = displayName({ ...r2, name: "" }).replace(/(\.| › )$/, "");
+    return { key: `${r2.classname ?? ""}.[*]`, display: `${cls || "tests"} [parametrized]` };
+  }
+  return {
+    key: r2.classname ? `${r2.classname}.${split.fn}` : split.fn,
+    display: displayName({ ...r2, name: split.fn })
+  };
+}
 var ORDER = { broken: 0, proven: 1, weak: 2, unclear: 3 };
 function compare(input) {
   const { base, head } = input;
@@ -30636,7 +30654,8 @@ function compare(input) {
       base: b2,
       head: h2,
       verdict: testVerdict(b2, h2),
-      existedBefore: input.existedBefore ? input.existedBefore(r2) : false
+      existedBefore: input.existedBefore ? input.existedBefore(r2) : false,
+      group: groupOf(r2)
     });
   }
   tests.sort(
@@ -30777,6 +30796,7 @@ function existedBefore(r2, testFiles, baseTexts) {
 // src/report.ts
 var MARKER = "<!-- pr-receipts -->";
 var MAX_ROWS = 25;
+var MAX_BROKEN_CASES = 5;
 var TITLES = {
   proven: "Proven",
   weak: "Weak",
@@ -30821,25 +30841,89 @@ function headline(r2, ctx) {
       return r2.message ?? "Receipts could not run the tests.";
   }
 }
+var SIDE_MANY = {
+  failed: ["fails", "fail"],
+  "build-failed": ["doesn't build", "don't build"],
+  passed: ["passes", "pass"],
+  "not-run": ["not run", "not run"]
+};
+var SIDE_ORDER = ["failed", "build-failed", "passed", "not-run"];
+var VERDICT_ORDER = ["broken", "proven", "weak", "unclear"];
+function mdCode(text) {
+  return `\`${text.replace(/`/g, "'").replace(/\|/g, "\\|")}\``;
+}
 function row(t2) {
-  const name = `\`${t2.display.replace(/`/g, "'").replace(/\|/g, "\\|")}\``;
-  return `| ${name}${t2.existedBefore ? " (existing)" : ""} | ${SIDE[t2.base]} | ${SIDE[t2.head]} | ${TEST_VERDICT[t2.verdict]} |`;
+  return `| ${mdCode(t2.display)}${t2.existedBefore ? " (existing)" : ""} | ${SIDE[t2.base]} | ${SIDE[t2.head]} | ${TEST_VERDICT[t2.verdict]} |`;
+}
+function groupTests(tests) {
+  const byKey = /* @__PURE__ */ new Map();
+  const groups = [];
+  for (const t2 of tests) {
+    const key = t2.group ? `g:${t2.group.key}` : `t:${t2.id}`;
+    let g2 = byKey.get(key);
+    if (!g2) {
+      g2 = { display: t2.group?.display ?? t2.display, cases: [], existedBefore: true, verdict: t2.verdict };
+      byKey.set(key, g2);
+      groups.push(g2);
+    }
+    g2.cases.push(t2);
+    g2.existedBefore &&= t2.existedBefore;
+    if (VERDICT_ORDER.indexOf(t2.verdict) < VERDICT_ORDER.indexOf(g2.verdict)) g2.verdict = t2.verdict;
+  }
+  for (const g2 of groups) if (g2.cases.length === 1) g2.display = g2.cases[0].display;
+  return groups.sort(
+    (a2, b2) => Number(a2.existedBefore) - Number(b2.existedBefore) || VERDICT_ORDER.indexOf(a2.verdict) - VERDICT_ORDER.indexOf(b2.verdict) || a2.display.localeCompare(b2.display)
+  );
+}
+function countCell(values, order, label) {
+  const counts = /* @__PURE__ */ new Map();
+  for (const v2 of values) counts.set(v2, (counts.get(v2) ?? 0) + 1);
+  if (counts.size === 1) return label(values[0], 0);
+  return order.filter((v2) => counts.has(v2)).map((v2) => label(v2, counts.get(v2))).join(", ");
+}
+function groupRows(g2) {
+  if (g2.cases.length === 1) return [row(g2.cases[0])];
+  const n2 = g2.cases.length;
+  const name = `${mdCode(g2.display)} (${n2} cases${g2.existedBefore ? ", existing" : ""})`;
+  const side = (pick) => countCell(g2.cases.map(pick), SIDE_ORDER, (s2, k2) => k2 === 0 ? SIDE[s2] : `${k2} ${SIDE_MANY[s2][k2 === 1 ? 0 : 1]}`);
+  const receipt = countCell(
+    g2.cases.map((t2) => t2.verdict),
+    VERDICT_ORDER,
+    (v2, k2) => k2 === 0 ? TEST_VERDICT[v2] : `${k2} ${TEST_VERDICT[v2]}`
+  );
+  const rows = [`| ${name} | ${side((t2) => t2.base)} | ${side((t2) => t2.head)} | ${receipt} |`];
+  const broken = g2.cases.filter((t2) => t2.verdict === "broken");
+  if (broken.length > 0 && broken.length < n2) {
+    for (const t2 of broken.slice(0, MAX_BROKEN_CASES)) {
+      const param = t2.display.startsWith(g2.display) ? t2.display.slice(g2.display.length).trim() : t2.display;
+      rows.push(`| \u21B3 ${mdCode(param)} | ${SIDE[t2.base]} | ${SIDE[t2.head]} | ${TEST_VERDICT[t2.verdict]} |`);
+    }
+    if (broken.length > MAX_BROKEN_CASES) rows.push(`| \u21B3 \u2026and ${broken.length - MAX_BROKEN_CASES} more broken cases | | | |`);
+  }
+  return rows;
 }
 function renderReceipt(r2, ctx) {
   const lines = [MARKER, `### ${ICONS[r2.verdict]} Receipt: ${TITLES[r2.verdict]}`, "", headline(r2, ctx), ""];
   if (r2.tests.length > 0) {
     const quietOld = r2.tests.filter((t2) => t2.existedBefore && t2.verdict === "weak");
-    const shown = r2.tests.filter((t2) => !quietOld.includes(t2));
+    const shown = groupTests(r2.tests.filter((t2) => !quietOld.includes(t2)));
+    const rows = shown.flatMap(groupRows);
     lines.push(`| Test | On \`${ctx.baseRef}\` (${short(r2.base?.sha)}) | On this PR (${short(r2.head?.sha)}) | Receipt |`);
     lines.push("|---|---|---|---|");
-    for (const t2 of shown.slice(0, MAX_ROWS)) lines.push(row(t2));
-    if (shown.length > MAX_ROWS) lines.push(`| \u2026and ${shown.length - MAX_ROWS} more | | | |`);
+    for (const line of rows.slice(0, MAX_ROWS)) lines.push(line);
+    if (rows.length > MAX_ROWS) lines.push(`| \u2026and ${rows.length - MAX_ROWS} more | | | |`);
     lines.push("");
-    if (quietOld.length > 0) {
+    const quiet = groupTests(quietOld);
+    if (quiet.length > 0) {
+      const cases = quiet.length < quietOld.length ? ` (${quietOld.length} cases)` : "";
       lines.push(
-        quietOld.length === 1 ? "1 existing test in the changed files passes on both sides and is not listed." : `${quietOld.length} existing tests in the changed files pass on both sides and are not listed.`,
+        quiet.length === 1 ? `1 existing test${cases} in the changed files passes on both sides and is not listed.` : `${quiet.length} existing tests${cases} in the changed files pass on both sides and are not listed.`,
         ""
       );
+    }
+    const allGroups = shown.length + quiet.length;
+    if (allGroups < r2.tests.length) {
+      lines.push(`Parametrized cases are grouped by test: ${r2.tests.length} cases in ${allGroups} ${allGroups === 1 ? "test" : "tests"}.`, "");
     }
   }
   if (r2.verdict === "error" && r2.head?.outputTail) {

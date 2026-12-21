@@ -73,7 +73,7 @@ Ready-made workflows for Maven, Gradle, pytest and a custom runner are in [`exam
 4. **Head run.** It checks out the PR head and runs the same tests again.
 5. **Receipt.** It reads the JUnit XML from both runs, compares each test, posts or updates one comment, writes the job summary, and sets outputs. In `required` mode the job fails unless the receipt is Proven.
 
-Only the PR's tests run, so it is much faster than your full suite. Old tests in a changed file that pass on both sides are counted, not listed, so the receipt stays short.
+Only the PR's tests run, so it is much faster than your full suite. Old tests in a changed file that pass on both sides are counted, not listed, so the receipt stays short. Parametrized cases are grouped into one row per test function, with counts, and any broken case is still named under its row.
 
 ## Inputs
 
