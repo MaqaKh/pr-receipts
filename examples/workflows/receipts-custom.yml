@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - uses: MaqaKh/pr-receipts@v0.1.0
+      - uses: megadjou/pr-receipts@v0.1.0
         with:
           preset: custom
           # {tests} = the PR's test files, {report} = where to write JUnit XML

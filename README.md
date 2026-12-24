@@ -58,7 +58,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - uses: MaqaKh/pr-receipts@v0.1.0
+      - uses: megadjou/pr-receipts@v0.1.0
         with:
           preset: maven
 ```
